@@ -23,11 +23,11 @@ jobs:
           #include <typeinfo>
           EOT
 
-          PATCH='#ifndef offsetof_compat\n#define offsetof_compat\n#ifdef offsetof\n#undef offsetof\n#endif\n#define offsetof(s,m) ((size_t)\&(((s*)0)->m))\n#endif'
+          PATCH='#ifndef offsetof_compat\n#define offsetof_compat\n#undef offsetof\n#define offsetof(s,m) ((size_t)&(((s*)0)->m))\n#endif'
 
           for f in sdk/src_mod/cl_dll/cbase.h sdk/src_mod/public/dt_recv.h; do
             if [ -f "$f" ]; then
-              printf "%s\n" "$PATCH" | sed -i '1r /dev/stdin' "$f"
+              sed -i "1i $PATCH" "$f"
             fi
           done
 
