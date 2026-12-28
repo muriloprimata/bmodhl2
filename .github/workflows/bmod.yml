@@ -15,56 +15,41 @@ jobs:
       - name: Clonar Source SDK 2004 Update
         run: git clone --depth 1 https://github.com/blackletum/source-sdk-2004-update.git sdk
 
-      - name: Aplicar patches no SDK (typeinfo.h, offsetof, abs)
-        shell: pwsh
+      - name: Aplicar todos os patches no SDK
+        shell: bash
         run: |
-          # typeinfo.h
-          Set-Content "sdk\src_mod\cl_dll\typeinfo.h" "#pragma once`n#include <typeinfo>"
+          # 1. typeinfo.h (MSVC 2022 removeu)
+          cat > sdk/src_mod/cl_dll/typeinfo.h <<'EOT'
+          #pragma once
+          #include <typeinfo>
+          EOT
 
-          # offsetof no cbase.h (depois da linha 1)
-          $cb = "sdk\src_mod\cl_dll\cbase.h"
-          $lines = Get-Content $cb
-          $patch = @(
-            "#ifndef offsetof_compat",
-            "#define offsetof_compat",
-            "#ifdef offsetof",
-            "#undef offsetof",
-            "#endif",
-            "#define offsetof(s,m) ((size_t)&(((s*)0)->m))",
-            "#endif"
-          )
-          $out = @($lines[0]) + $patch + $lines[1..($lines.Length-1)]
-          $out | Set-Content $cb
+          # 2. offsetof compat (cbase.h, dt_recv.h, dbg.h)
+          PATCH='#ifndef offsetof_compat\n#define offsetof_compat\n#ifdef offsetof\n#undef offsetof\n#endif\n#define offsetof(s,m) ((size_t)\&(((s*)0)->m))\n#endif'
+          for f in sdk/src_mod/cl_dll/cbase.h sdk/src_mod/public/dt_recv.h sdk/src_mod/public/tier0/dbg.h; do
+            if [ -f "$f" ]; then
+              printf "%s\n" "$PATCH" | sed -i '1r /dev/stdin' "$f"
+            fi
+          done
 
-          # fabs no c_func_conveyor.cpp
-          $cc = "sdk\src_mod\cl_dll\c_func_conveyor.cpp"
-          (Get-Content $cc) -replace '\babs\( flConveyorSpeed \)','fabs( flConveyorSpeed )' | Set-Content $cc
+          # 3. abs -> fabs (in_camera.cpp, c_func_conveyor.cpp)
+          sed -i 's/\babs(/fabs(/g' sdk/src_mod/cl_dll/in_camera.cpp
+          sed -i 's/\babs(/fabs(/g' sdk/src_mod/cl_dll/c_func_conveyor.cpp
 
       - name: Copiar arquivos do Bmod pro cl_dll
-        shell: pwsh
+        shell: bash
         run: |
-          $dst = "sdk\src_mod\cl_dll"
-          Get-ChildItem "bmod\src\client\*.cpp","bmod\src\client\*.h" | ForEach-Object {
-            Copy-Item $_.FullName $dst -Force
-          }
+          cp bmod/src/client/*.cpp bmod/src/client/*.h sdk/src_mod/cl_dll/
 
       - name: Adicionar $File do Bmod no client_hl2.vpc
-        shell: pwsh
+        shell: bash
         run: |
-          $vpc = "sdk\src_mod\cl_dll\client_hl2.vpc"
-          $lines = Get-Content $vpc
-          $insert = @(
-            '                        $File   "bmod_spawn_catalog.cpp"',
-            '                        $File   "bmod_spawn_catalog.h"',
-            '                        $File   "bmod_spawnmenu.cpp"',
-            '                        $File   "bmod_spawnmenu.h"'
-          )
-          $out = @()
-          foreach ($l in $lines) {
-            $out += $l
-            if ($l -match 'vguitextwindow\.h') { $out += $insert }
-          }
-          $out | Set-Content $vpc
+          VPC=sdk/src_mod/cl_dll/client_hl2.vpc
+          sed -i '/vguitextwindow\.h/a\
+                        $File   "bmod_spawn_catalog.cpp"\
+                        $File   "bmod_spawn_catalog.h"\
+                        $File   "bmod_spawnmenu.cpp"\
+                        $File   "bmod_spawnmenu.h"' $VPC
 
       - name: Gerar games.sln (VPC)
         continue-on-error: true
@@ -78,7 +63,6 @@ jobs:
         run: |
           $msbuild = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\2022" -Recurse -Filter "MSBuild.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $msbuild) { throw "MSBuild nao encontrado" }
-          Write-Host "MSBuild: $($msbuild.FullName)"
           $proj = "sdk\src_mod\cl_dll\client_hl2.vcxproj"
           if (-not (Test-Path $proj)) { throw "client_hl2.vcxproj nao gerado" }
           & $msbuild.FullName $proj /p:Configuration=Release /p:Platform=Win32 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0 /m
@@ -89,7 +73,6 @@ jobs:
         run: |
           $dll = Get-ChildItem -Recurse -Filter "client.dll" | Select-Object -First 1
           if (-not $dll) { throw "client.dll nao gerado" }
-          Write-Host "client.dll: $($dll.FullName)"
           New-Item -ItemType Directory -Force out | Out-Null
           Copy-Item $dll.FullName out/
 
