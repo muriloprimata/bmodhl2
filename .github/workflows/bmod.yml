@@ -37,9 +37,8 @@ jobs:
             fi
           done
 
-          find sdk/src_mod/cl_dll sdk/src_mod/game_shared sdk/src_mod/tier1 -name "*.cpp" -exec sed -i 's/\babs(/(float)fabs(/g' {} \;
+          find sdk/src_mod/cl_dll sdk/src_mod/game_shared sdk/src_mod/tier1 -name "*.cpp" ! -name "bitbuf.cpp" -exec sed -i 's/\babs(/fabs(/g' {} \;
           sed -i '325s/abs(f)/fabs(f)/' sdk/src_mod/tier1/bitbuf.cpp
-          sed -i 's/\babs(/fabs(/g' sdk/src_mod/cl_dll/c_func_conveyor.cpp
 
       - name: Copiar arquivos do Bmod pro cl_dll
         shell: bash
