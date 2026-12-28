@@ -1,0 +1,77 @@
+"InGameMenu"
+{
+    "ControlName" "EditablePanel"
+    "fieldName" "InGameMenu"
+    "xpos" "0"
+    "ypos" "0"
+    "wide" "640"
+    "tall" "480"
+    "visible" "0"
+    "enabled" "1"
+    "MenuTitle"
+    {
+        "ControlName" "Label"
+        "fieldName" "MenuTitle"
+        "xpos" "25"
+        "ypos" "20"
+        "wide" "250"
+        "tall" "35"
+        "labelText" "BMOD / TOOLS"
+        "font" "BModTitle"
+    }
+    "Physgun"
+    {
+        "ControlName" "Button"
+        "fieldName" "Physgun"
+        "xpos" "25"
+        "ypos" "85"
+        "wide" "175"
+        "tall" "38"
+        "labelText" "Physgun"
+        "command" "bmod_tool_physgun"
+    }
+    "Crowbar"
+    {
+        "ControlName" "Button"
+        "fieldName" "Crowbar"
+        "xpos" "25"
+        "ypos" "130"
+        "wide" "175"
+        "tall" "38"
+        "labelText" "Crowbar"
+        "command" "bmod_tool_crowbar"
+    }
+    "Spawn"
+    {
+        "ControlName" "Button"
+        "fieldName" "Spawn"
+        "xpos" "25"
+        "ypos" "175"
+        "wide" "175"
+        "tall" "38"
+        "labelText" "Spawn"
+        "command" "bmod_tool_spawn"
+    }
+    "Weld"
+    {
+        "ControlName" "Button"
+        "fieldName" "Weld"
+        "xpos" "25"
+        "ypos" "220"
+        "wide" "175"
+        "tall" "38"
+        "labelText" "Weld"
+        "command" "bmod_tool_weld"
+    }
+    "Rope"
+    {
+        "ControlName" "Button"
+        "fieldName" "Rope"
+        "xpos" "25"
+        "ypos" "265"
+        "wide" "175"
+        "tall" "38"
+        "labelText" "Rope"
+        "command" "bmod_tool_rope"
+    }
+}

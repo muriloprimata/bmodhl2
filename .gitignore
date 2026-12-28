@@ -1,0 +1,6 @@
+sdk/
+tools/
+vtftrans/
+xboxrecomp/
+*.iso
+*.msix
