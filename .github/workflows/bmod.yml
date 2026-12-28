@@ -38,6 +38,7 @@ jobs:
           done
 
           sed -i 's/\babs(/fabs(/g' sdk/src_mod/cl_dll/in_camera.cpp
+          sed -i 's/\babs(/fabs(/g' sdk/src_mod/cl_dll/c_te_legacytempents.cpp
           sed -i 's/\babs(/fabs(/g' sdk/src_mod/cl_dll/c_func_conveyor.cpp
 
       - name: Copiar arquivos do Bmod pro cl_dll
