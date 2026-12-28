@@ -15,6 +15,31 @@ jobs:
       - name: Clonar Source SDK 2004 Update
         run: git clone --depth 1 https://github.com/blackletum/source-sdk-2004-update.git sdk
 
+      - name: Aplicar patches no SDK (typeinfo.h, offsetof, abs)
+        shell: pwsh
+        run: |
+          # typeinfo.h
+          Set-Content "sdk\src_mod\cl_dll\typeinfo.h" "#pragma once`n#include <typeinfo>"
+
+          # offsetof no cbase.h (depois da linha 1)
+          $cb = "sdk\src_mod\cl_dll\cbase.h"
+          $lines = Get-Content $cb
+          $patch = @(
+            "#ifndef offsetof_compat",
+            "#define offsetof_compat",
+            "#ifdef offsetof",
+            "#undef offsetof",
+            "#endif",
+            "#define offsetof(s,m) ((size_t)&(((s*)0)->m))",
+            "#endif"
+          )
+          $out = @($lines[0]) + $patch + $lines[1..($lines.Length-1)]
+          $out | Set-Content $cb
+
+          # fabs no c_func_conveyor.cpp
+          $cc = "sdk\src_mod\cl_dll\c_func_conveyor.cpp"
+          (Get-Content $cc) -replace '\babs\( flConveyorSpeed \)','fabs( flConveyorSpeed )' | Set-Content $cc
+
       - name: Copiar arquivos do Bmod pro cl_dll
         shell: pwsh
         run: |
