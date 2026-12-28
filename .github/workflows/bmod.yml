@@ -62,6 +62,12 @@ jobs:
           cd sdk\src_mod
           call creategameprojects.bat nopause
 
+      - name: Patch vcxproj (ConformanceMode false)
+        shell: bash
+        run: |
+          sed -i 's|<ConformanceMode>true</ConformanceMode>|<ConformanceMode>false</ConformanceMode>|g' sdk/src_mod/cl_dll/client_hl2.vcxproj
+          sed -i 's|/permissive-||g' sdk/src_mod/cl_dll/client_hl2.vcxproj
+
       - name: Compilar client.dll com MSBuild (VS 2022)
         shell: pwsh
         run: |
