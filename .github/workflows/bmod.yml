@@ -90,6 +90,11 @@ jobs:
             sed -i 's/\bnew\b/::new/g' $MO
           fi
 
+      - name: Patch vcxproj (legacy_stdio_definitions.lib)
+        shell: bash
+        run: |
+          sed -i 's|<AdditionalDependencies>|<AdditionalDependencies>legacy_stdio_definitions.lib;|g' sdk/src_mod/cl_dll/client_hl2.vcxproj
+
       - name: Compilar client.dll com MSBuild (VS 2022)
         shell: pwsh
         run: |
