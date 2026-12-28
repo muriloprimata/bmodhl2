@@ -18,21 +18,19 @@ jobs:
       - name: Aplicar todos os patches no SDK
         shell: bash
         run: |
-          # 1. typeinfo.h (MSVC 2022 removeu)
           cat > sdk/src_mod/cl_dll/typeinfo.h <<'EOT'
           #pragma once
           #include <typeinfo>
           EOT
 
-          # 2. offsetof compat (cbase.h, dt_recv.h, dbg.h)
           PATCH='#ifndef offsetof_compat\n#define offsetof_compat\n#ifdef offsetof\n#undef offsetof\n#endif\n#define offsetof(s,m) ((size_t)\&(((s*)0)->m))\n#endif'
-          for f in sdk/src_mod/cl_dll/cbase.h sdk/src_mod/public/dt_recv.h sdk/src_mod/public/tier0/dbg.h; do
+
+          for f in sdk/src_mod/cl_dll/cbase.h sdk/src_mod/public/dt_recv.h; do
             if [ -f "$f" ]; then
               printf "%s\n" "$PATCH" | sed -i '1r /dev/stdin' "$f"
             fi
           done
 
-          # 3. abs -> fabs (in_camera.cpp, c_func_conveyor.cpp)
           sed -i 's/\babs(/fabs(/g' sdk/src_mod/cl_dll/in_camera.cpp
           sed -i 's/\babs(/fabs(/g' sdk/src_mod/cl_dll/c_func_conveyor.cpp
 
