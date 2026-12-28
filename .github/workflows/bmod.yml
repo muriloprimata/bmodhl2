@@ -68,6 +68,13 @@ jobs:
           sed -i 's|<ConformanceMode>true</ConformanceMode>|<ConformanceMode>false</ConformanceMode>|g' sdk/src_mod/cl_dll/client_hl2.vcxproj
           sed -i 's|/permissive-||g' sdk/src_mod/cl_dll/client_hl2.vcxproj
 
+      - name: Patch vcxproj (Zc:offsetof- e StructMemberAlignment)
+        shell: bash
+        run: |
+          sed -i 's|<AdditionalOptions>|<AdditionalOptions>/Zc:offsetof- |g' sdk/src_mod/cl_dll/client_hl2.vcxproj
+          sed -i 's|<StructMemberAlignment>[^<]*</StructMemberAlignment>|<StructMemberAlignment>Default</StructMemberAlignment>|g' sdk/src_mod/cl_dll/client_hl2.vcxproj
+          grep -n "Zc:offsetof\|StructMemberAlignment" sdk/src_mod/cl_dll/client_hl2.vcxproj | head
+
       - name: Compilar client.dll com MSBuild (VS 2022)
         shell: pwsh
         run: |
