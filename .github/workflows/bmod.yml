@@ -1,0 +1,79 @@
+name: bmod-hl2-build
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Clonar Source SDK 2004 Update
+        run: git clone --depth 1 https://github.com/blackletum/source-sdk-2004-update.git sdk
+
+      - name: Copiar arquivos do Bmod pro cl_dll
+        shell: pwsh
+        run: |
+          $dst = "sdk\src_mod\cl_dll"
+          Get-ChildItem "bmod\src\client\*.cpp","bmod\src\client\*.h" | ForEach-Object {
+            Copy-Item $_.FullName $dst -Force
+          }
+
+      - name: Adicionar $File do Bmod no client_hl2.vpc
+        shell: pwsh
+        run: |
+          $vpc = "sdk\src_mod\cl_dll\client_hl2.vpc"
+          $lines = Get-Content $vpc
+          $insert = @(
+            '                        $File   "bmod_spawn_catalog.cpp"',
+            '                        $File   "bmod_spawn_catalog.h"',
+            '                        $File   "bmod_spawnmenu.cpp"',
+            '                        $File   "bmod_spawnmenu.h"'
+          )
+          $out = @()
+          foreach ($l in $lines) {
+            $out += $l
+            if ($l -match 'vguitextwindow\.h') { $out += $insert }
+          }
+          $out | Set-Content $vpc
+
+      - name: Gerar games.sln (VPC)
+        shell: cmd
+        run: |
+          cd sdk\src_mod
+          call creategameprojects.bat nopause
+          if errorlevel 1 exit /b 1
+
+      - name: Compilar client.dll com MSBuild (VS 2022)
+        shell: pwsh
+        run: |
+          $msbuild = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\2022" -Recurse -Filter "MSBuild.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $msbuild) { throw "MSBuild nao encontrado" }
+          Write-Host "MSBuild: $($msbuild.FullName)"
+          $sln = "sdk\src_mod\games.sln"
+          if (-not (Test-Path $sln)) { throw "games.sln nao gerado" }
+          & $msbuild.FullName $sln /p:Configuration=Release /p:Platform=Win32 /m
+          if ($LASTEXITCODE -ne 0) { throw "msbuild falhou ($LASTEXITCODE)" }
+
+      - name: Localizar client.dll
+        shell: pwsh
+        run: |
+          $dll = Get-ChildItem -Recurse -Filter "client.dll" | Select-Object -First 1
+          if (-not $dll) { throw "client.dll nao gerado" }
+          Write-Host "client.dll: $($dll.FullName)"
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item $dll.FullName out/
+
+      - name: Empacotar Bmod
+        shell: pwsh
+        run: |
+          if (Test-Path bmod) { Compress-Archive -Path bmod/* -DestinationPath out/bmod.zip -Force }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bmod-hl2
+          path: out/*
