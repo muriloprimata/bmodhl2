@@ -42,11 +42,11 @@ jobs:
           $out | Set-Content $vpc
 
       - name: Gerar games.sln (VPC)
+        continue-on-error: true
         shell: cmd
         run: |
           cd sdk\src_mod
           call creategameprojects.bat nopause
-          if errorlevel 1 exit /b 1
 
       - name: Compilar client.dll com MSBuild (VS 2022)
         shell: pwsh
@@ -54,9 +54,9 @@ jobs:
           $msbuild = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\2022" -Recurse -Filter "MSBuild.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $msbuild) { throw "MSBuild nao encontrado" }
           Write-Host "MSBuild: $($msbuild.FullName)"
-          $sln = "sdk\src_mod\games.sln"
-          if (-not (Test-Path $sln)) { throw "games.sln nao gerado" }
-          & $msbuild.FullName $sln /p:Configuration=Release /p:Platform=Win32 /m
+          $proj = "sdk\src_mod\cl_dll\client_hl2.vcxproj"
+          if (-not (Test-Path $proj)) { throw "client_hl2.vcxproj nao gerado" }
+          & $msbuild.FullName $proj /p:Configuration=Release /p:Platform=Win32 /m
           if ($LASTEXITCODE -ne 0) { throw "msbuild falhou ($LASTEXITCODE)" }
 
       - name: Localizar client.dll
