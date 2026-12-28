@@ -37,8 +37,7 @@ jobs:
             fi
           done
 
-          sed -i 's/\babs(/fabs(/g' sdk/src_mod/cl_dll/in_camera.cpp
-          sed -i 's/\babs(/fabs(/g' sdk/src_mod/cl_dll/c_te_legacytempents.cpp
+          find sdk/src_mod/cl_dll sdk/src_mod/game_shared sdk/src_mod/tier1 -name "*.cpp" -exec sed -i 's/\babs(/fabs(/g' {} \;
           sed -i 's/\babs(/fabs(/g' sdk/src_mod/cl_dll/c_func_conveyor.cpp
 
       - name: Copiar arquivos do Bmod pro cl_dll
@@ -55,6 +54,11 @@ jobs:
                         $File   "bmod_spawn_catalog.h"\
                         $File   "bmod_spawnmenu.cpp"\
                         $File   "bmod_spawnmenu.h"' $VPC
+
+      - name: Tirar memoverride.cpp do client_hl2.vpc
+        shell: bash
+        run: |
+          sed -i '/memoverride\.cpp/d' sdk/src_mod/cl_dll/client_hl2.vpc
 
       - name: Gerar games.sln (VPC)
         continue-on-error: true
@@ -75,6 +79,16 @@ jobs:
           sed -i 's|<AdditionalOptions>|<AdditionalOptions>/Zc:offsetof- |g' sdk/src_mod/cl_dll/client_hl2.vcxproj
           sed -i 's|<StructMemberAlignment>[^<]*</StructMemberAlignment>|<StructMemberAlignment>Default</StructMemberAlignment>|g' sdk/src_mod/cl_dll/client_hl2.vcxproj
           grep -n "Zc:offsetof\|StructMemberAlignment" sdk/src_mod/cl_dll/client_hl2.vcxproj | head
+
+      - name: Patch memoverride.cpp (CRT moderno)
+        shell: bash
+        run: |
+          MO=sdk/src_mod/public/tier0/memoverride.cpp
+          if [ -f "$MO" ]; then
+            sed -i 's/_msize_base/_bmod_msize_base/g' $MO
+            sed -i 's/^#define new/#define bmod_new/g' $MO
+            sed -i 's/\bnew\b/::new/g' $MO
+          fi
 
       - name: Compilar client.dll com MSBuild (VS 2022)
         shell: pwsh
